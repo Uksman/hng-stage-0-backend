@@ -5,7 +5,7 @@ import type { GenderizeResponse } from "../types/api.js";
 export const classifyName = async (req: Request, res: Response): Promise<any> => {
   const { name } = req.query;
 
-  if (!name) {
+  if (!name || (typeof name === "string" && name.trim() === "")) {
     return res
       .status(400)
       .json({ status: "error", message: "Missing or empty name parameter" });
@@ -41,9 +41,14 @@ export const classifyName = async (req: Request, res: Response): Promise<any> =>
         processed_at: new Date().toISOString(),
       },
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (axios.isAxiosError(error) && error.response) {
+      return res
+        .status(502)
+        .json({ status: "error", message: "Upstream API returned an error" });
+    }
     return res
-      .status(502)
-      .json({ status: "error", message: "Upstream failure" });
+      .status(500)
+      .json({ status: "error", message: "Internal server error" });
   }
 };
